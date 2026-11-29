@@ -7,7 +7,7 @@ Static download store for Windows, macOS, Linux and Android apps. Apps, versions
 **What is listed**  
 - Owners scanned: `datakid`, `nickburser122` (public, non-fork, non-archived repos)  
 - A release is shown only if it has at least one real Windows, macOS, Linux or Android installer (`.exe`, `.msi`, `.msix`, `.dmg`, `.pkg`, `.AppImage`, `.deb`, `.rpm`, `.flatpak`, `.snap`, `.apk`, `.aab`); an app is shown only if it has such a release  
-- Archives (`.zip`, `.7z`, `.rar`, `.tar.gz`, `.tgz`, `.xz`, `.bz2`, `.zst`), iOS, checksum and signature files stay downloadable under "Other files" on the release, but never count as a platform, so a zip-only release does not list an app  
+- Archives (`.zip`, `.7z`, `.rar`, `.tar.gz`, `.tgz`, `.xz`, `.bz2`, `.zst`), iOS, checksum, signature and `.md` files stay downloadable under "Other files" on the release, but never count as a platform, so a zip-only release does not list an app  
 - Description: first sentence of the repo's GitHub "About" line, capped at 64 characters, or `tune.about`  
 - Name: repo name in title case, or `tune.name`
 - `tune.about` is the one-line card text, `tune.more` the full description on the app page, `tune.stack` and `tune.engine` show as technology chips and are searchable  
@@ -27,12 +27,12 @@ Static download store for Windows, macOS, Linux and Android apps. Apps, versions
 - `duckbars` → `datakid/duckbench-2`  
 - `duckgrid` → `datakid/duckbench-tauri`  
 - `datakid/contact-flow` uses the original artwork file `images/contact-flow.jpg` (image icon, `zoom: 1.25`), not a redraw  
-- `pstools` → `datakid/ps-tools-` (shows up once that repo publishes a release with a real installer)  
+- `pstools` → `datakid/ps-tools-`  
 - Apps without an icon get a monogram on an accent gradient  
 **QR (**`js/qr.js`**)**  
 - Built-in QR encoder (byte mode, ECC level L, versions 1–13), output as SVG; no library, no network  
 **Interface**  
-- Floating glass top bar, pill controls, Geist and Geist Mono type bundled in `fonts/` (SIL OFL 1.1), light and dark themes  
+- Floating glass pill top bar, pill controls, release badge and paired dark / light pill actions on the featured panel, Geist and Geist Mono type bundled in `fonts/` (SIL OFL 1.1), light and dark themes  
 - Spring easing on press and hover, pointer-following highlight on app cards, staggered card entrance (replayed on platform filter)  
 - The app icon morphs between its card and the app page (View Transitions); the featured panel's accent hue animates between apps  
 - Version rail stays in view while release details scroll; settings open as a bottom sheet on phones  
@@ -51,18 +51,18 @@ Static download store for Windows, macOS, Linux and Android apps. Apps, versions
 - Sync button: rechecks GitHub now, ignoring the 15 minute cache  
 - Settings: Auto / Light / Dark theme, Match my device, GitHub token  
 - No CDN and no third-party requests: fonts, icons and the QR encoder ship with the site; only `api.github.com` is called  
-- Offline: `sw.js` (cache `shelf-6`) caches the site files and the last GitHub data is kept in `localStorage`  
+- Offline: `sw.js` (cache `shelf-7`) caches the site files and the last GitHub data is kept in `localStorage`  
 **GitHub token**  
 - Optional. Raises the GitHub limit from 60 to 5,000 requests an hour  
 - A fine-grained token with read-only access to public repositories is enough  
 - Stored unencrypted in this browser's `localStorage` under `gh-token` and sent only to `api.github.com`  
 - If GitHub rejects it, requests fall back to no token and the footer says so  
 **Data**  
-- Source: `api.github.com` — `/users/<owner>/repos`, `/repos/<repo>`, `/repos/<repo>/releases`, and `/rate_limit` once when a token is saved  
+- Source: `api.github.com` — `/users/<owner>/repos`, `/repos/<repo>`, `/repos/<repo>/releases`, and `/rate_limit` once when a token is saved; `/repos/<repo>` is skipped when the owner listing already returned that repo  
 - `localStorage` keys: `gh:<path>` (cached responses), `theme`, `detect`, `gh-token`, `gh-quota` (requests left and reset time, so the reserve holds across reloads)  
 - Cached for 15 minutes with ETag revalidation; repos without releases are rechecked once a day, when pushed to, or on Sync with a token  
 - Scan order: repos known to have releases (cached, bundled, tuned or listed in `repos`) are fetched first, then the rest in turn across owners, so one large account cannot use up the quota before the other is scanned  
 - With 15 or fewer requests left, repos never seen with a release wait for a later sync; the footer shows how many are still to check  
-- Bundled snapshot: shown at once on a first visit and whenever GitHub is limited or unreachable, so the store is never empty; live data replaces it per repo as soon as it arrives  
+- Bundled snapshot: shown at once on a first visit and whenever GitHub is limited or unreachable, so all six apps show before any GitHub request and the store is never empty; live data replaces it per repo as soon as it arrives  
 - To refresh the snapshot, save `https://api.github.com/repos/<owner>/<repo>/releases?per_page=100` over the matching file in `snap/` and update `seeded`  
 - Owners with more than 100 repos: only the 100 most recently pushed are scanned  

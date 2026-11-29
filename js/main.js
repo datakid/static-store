@@ -76,7 +76,7 @@
     return s.length > 64 ? s.slice(0, 64).replace(/\s+\S*$/, '') + '…' : s;
   };
 
-  const plat = n => /\.(sig|blockmap|ya?ml|json|sha\d+|md5|asc|txt|zip|7z|rar|gz|tgz|xz|bz2|zst)$/i.test(n) ? 'other'
+  const plat = n => /\.(sig|blockmap|ya?ml|json|sha\d+|md5|asc|txt|md|zip|7z|rar|gz|tgz|xz|bz2|zst)$/i.test(n) ? 'other'
     : /\.(apk|aab)$/i.test(n) ? 'android'
     : /\.ipa$|(^|[-_.])ios([-_.]|$)/i.test(n) ? 'other'
     : /\.(dmg|pkg)$|darwin|macos|osx|(^|[-_.])mac([-_.]|$)/i.test(n) ? 'macos'
@@ -180,10 +180,9 @@
 
   async function collect(o) {
     const own = CFG.owners || [], one = CFG.repos || [];
-    const lists = await Promise.all([
-      ...own.map(n => gh(`users/${n}/repos?per_page=100&sort=pushed`, slimRepos, o)),
-      ...one.map(r => gh('repos/' + r, d => [slimRepo(d)], o))
-    ]);
+    const mine = await Promise.all(own.map(n => gh(`users/${n}/repos?per_page=100&sort=pushed`, slimRepos, o)));
+    const got = new Set(mine.flat().filter(Boolean).map(r => lc(r.repo)));
+    const lists = [...mine, ...await Promise.all(one.map(r => got.has(lc(r)) ? [] : gh('repos/' + r, d => [slimRepo(d)], o)))];
     const lost = new Set([...own, ...one].filter((n, i) => !lists[i]).map(lc));
     const spare = SEED.filter(r => lost.has(lc(r)) || lost.has(lc(r.split('/')[0]))).map(repo => ({ repo }));
     const seen = new Set((CFG.hide || []).map(lc));
