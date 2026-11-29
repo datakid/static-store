@@ -44,7 +44,7 @@
         stack: 'Kotlin + Android SDK', engine: 'Android APIs'
       },
       'datakid/ps-tools-': {
-        name: 'PS Tools', hue: 255, icon: 'pstools',
+        name: 'PS Tools', hue: 255, icon: 'pstools', pack: 'windows',
         about: 'Explorer right-click toolkit, 399 PowerShell commands.',
         more: 'Windows Explorer productivity and administration toolkit with searchable right-click actions, PowerShell and CMD execution, script automation, command history and a searchable library of 399 PowerShell commands, built with C# and WinForms on .NET Framework.',
         stack: 'C# + WinForms', engine: '.NET / PowerShell'

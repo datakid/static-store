@@ -7,6 +7,8 @@
   const PLAT = { windows: 'Windows', macos: 'macOS', linux: 'Linux', android: 'Android', other: 'Other files' };
   const KNOWN = ['windows', 'macos', 'linux', 'android'];
   const RANK = ['.exe', '.msi', '.apk', '.dmg', '.pkg', '.appimage', '.deb', '.rpm'];
+  const PACK = /\.(zip|7z|rar|tar\.gz|tgz|tar\.xz|tar\.bz2|tar\.zst)$/i;
+  const SRC = /(^|[-_.])(source|src)([-_.]|$)/i;
   const ARROW = { '-1': 'M19 12H5m6-6-6 6 6 6', 1: 'M5 12h14m-6-6 6 6-6 6' };
   const MODES = ['auto', 'light', 'dark'];
   const G = {
@@ -49,17 +51,22 @@
   const size = b => b > 1048576 ? (b / 1048576).toFixed(b > 104857600 ? 0 : 1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
   const arch = n => /arm64|aarch64/i.test(n) ? 'arm64' : /x86_64|x64|amd64/i.test(n) ? 'x64' : /armeabi|armv7/i.test(n) ? 'arm' : /x86|i686|ia32/i.test(n) ? 'x86' : /universal/i.test(n) ? 'universal' : '';
   const rank = n => { const i = RANK.findIndex(x => lc(n).endsWith(x)); return i < 0 ? 99 : i; };
-  const byRank = (x, y) => rank(x.n) - rank(y.n);
+  const byRank = (x, y) => (y.k || 0) - (x.k || 0) || rank(x.n) - rank(y.n);
   const ext = n => RANK.find(x => lc(n).endsWith(x)) || lc(n).match(/\.[a-z0-9]+$/)?.[0] || '';
   const latestOf = app => app.rel.find(r => !r.pre) || app.rel[0];
   const glyph = p => `<svg class="g" viewBox="0 0 24 24" aria-hidden="true">${G[p]}</svg>`;
   const ICONS = window.ICONS || {};
   const ico = app => ICONS[app.icon]
     ? `<span class="ico art" aria-hidden="true"><svg viewBox="0 0 64 64">${ICONS[app.icon]}</svg></span>`
-    : app.icon ? `<span class="ico art" aria-hidden="true"><img src="${esc(app.icon)}" alt="" decoding="async" style="scale:${+app.zoom || 1}"></span>`
+    : app.icon ? `<span class="ico art" aria-hidden="true"><img src="${esc(app.icon)}" alt="" decoding="sync" fetchpriority="high" style="scale:${+app.zoom || 1}"></span>`
     : `<span class="ico" style="--h:${app.hue}" aria-hidden="true"><b>${esc(app.mono)}</b></span>`;
   const GH = '<svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.4-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.2-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.3 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2z"/></svg>';
-  const qrb = (u, t) => `<button class="qrb" data-qr="${esc(u)}" data-ql="${esc(t)}" title="QR and copy link" aria-label="QR code and link for ${esc(t)}"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM20 17v3h-3M14 20h.01M20 14h.01"/></svg></button>`;
+  const qrb = (u, t) => `<button class="qrb" data-qr="${esc(u)}" data-ql="${esc(t)}" title="QR and copy link" aria-label="QR code and link for ${esc(t)}">${QRI}</button>`;
+  const QRI = '<svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM20 17v3h-3M14 20h.01M20 14h.01"/></svg>';
+  const QRC = {};
+  const code = u => QRC[u] ??= (window.QR && window.QR(u)) || '';
+  const CAP = '<small>Scan with your phone</small>';
+  const WARM = Object.values(TUNE).filter(t => t.icon && !ICONS[t.icon]).map(t => Object.assign(new Image(), { src: t.icon }));
   const MAKERS = CFG.makers || [];
   const maker = repo => MAKERS.find(m => lc(m.user) === lc(repo.split('/')[0]));
   const COPY = '<svg class="s ok" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><svg class="s cp" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';
@@ -196,7 +203,8 @@
   function shape(data) {
     const ids = new Set();
     return data.map(r => {
-      for (const x of r.rel) for (const a of x.assets) a.p = plat(a.n);
+      const pack = KNOWN.find(p => p === (TUNE[norm(r.repo)] || {}).pack);
+      for (const x of r.rel) for (const a of x.assets) { a.k = pack && PACK.test(a.n) && !SRC.test(a.n) ? 1 : 0; a.p = a.k ? pack : plat(a.n); }
       const rel = r.rel.filter(x => x.assets.some(a => KNOWN.includes(a.p)));
       if (!rel.length) return null;
       const [owner, raw] = r.repo.split('/'), t = TUNE[norm(r.repo)] || {};
@@ -257,11 +265,12 @@
     const r = latestOf(a), f = best(r), to = `#/${a.id}`;
     const stand = (x, cls) => x ? `<a class="${cls}" href="#/${x.id}" tabindex="-1">${ico(x)}</a>` : '';
     hero.style.setProperty('--h', a.hue);
+    const qp = f && code(f.u) ? `<details class="qp"><summary class="more" title="Scan to download" aria-label="QR code for ${esc(a.name)} ${esc(r.tag)}">${QRI}</summary><div class="pop">${code(f.u)}${CAP}</div></details>` : '';
     const html = `<div class="step"><p class="label">${i ? 'Released' : 'Latest release'} · ${date(r.date)}</p>${nav(i, n)}</div><div><h1><a href="${to}">${esc(a.name)}</a></h1>${
-      a.about ? `<p class="lead">${esc(a.about)}</p>` : ''}<p class="acts">${
-      f ? `<a class="cta" href="${esc(f.u)}">${glyph(f.p)}Get ${esc(r.tag)} for ${PLAT[f.p]}</a><a class="more" href="${to}">All versions</a>`
+      a.about ? `<p class="lead">${esc(a.about)}</p>` : ''}<div class="acts">${
+      f ? `<a class="cta" href="${esc(f.u)}">${glyph(f.p)}Get ${esc(r.tag)} for ${PLAT[f.p]}</a><a class="more" href="${to}">All versions</a>${qp}`
         : `<a class="cta" href="${to}">View ${esc(r.tag)}</a><span class="plats">${a.platforms.map(glyph).join('')}</span>`
-    }</p></div><div class="shelf" aria-hidden="true">${stand(b, 'm')}${stand(a, 'l')}${stand(c, 'm lean')}</div>`;
+    }</div></div><div class="shelf" aria-hidden="true">${stand(b, 'm')}${stand(a, 'l')}${stand(c, 'm lean')}</div>`;
     if (html === shown) return;
     shown = html;
     hero.style.setProperty('--d', S.dir);
@@ -306,11 +315,11 @@
     const kinds = [...new Set([S.plat, S.host, ...KNOWN])].filter(p => of(p).length);
     const sel = kinds.includes(S.qp) ? S.qp : main?.p || kinds[0];
     box.innerHTML = `<header><h2>${esc(r.tag)}</h2><p>${date(r.date)} · ${r.pre ? 'Pre-release' : 'Stable'}${r.name && r.name !== r.tag ? ' · ' + esc(r.name) : ''}</p></header><div class="dls">${
-      kinds.map(p => { const a = of(p)[0]; return `<a class="dl${a === main ? ' on' : ''}" href="${esc(a.u)}">${glyph(p)}<span><b>${PLAT[p]}</b><small>${[ext(a.n), arch(a.n), size(a.s)].filter(Boolean).join(' · ')}</small></span></a>`; }).join('')}</div>${
+      kinds.map(p => { const a = of(p)[0]; return `<a class="dl${a === main ? ' on' : ''}" href="${esc(a.u)}">${glyph(p)}<span><b>${PLAT[p]}</b><small>${[ext(a.n), a.k && 'full app', arch(a.n), size(a.s)].filter(Boolean).join(' · ')}</small></span></a>`; }).join('')}</div>${
       sel ? `<section class="scan"><div class="code"></div><div class="scan-body"><h3 class="label">Scan or copy</h3>${kinds.length > 1 ? `<div class="chips">${kinds.map(p => `<button data-qp="${p}" aria-pressed="${p === sel}">${glyph(p)}${PLAT[p]}</button>`).join('')}</div>` : ''}<p class="fname"></p><div class="copy"><input readonly aria-label="Download link"><button class="btn" data-copy>${COPY}<span>Copy</span></button></div></div></section>` : ''}${
       r.body ? `<section class="notes"><h3 class="label">What’s new</h3>${md(r.body)}</section>` : ''}<section class="files"><h3 class="label">All files</h3>${
       [...kinds, 'other'].filter(p => of(p).length).map(p => `<div class="group"><h4>${PLAT[p]}</h4>${of(p).map(a =>
-        `<div class="file"><a href="${esc(a.u)}">${esc(a.n)}</a><span>${arch(a.n)}</span><span>${size(a.s)}</span><span>${(a.c || 0).toLocaleString()} ↓</span>${qrb(a.u, a.n)}</div>`).join('')}</div>`).join('')
+        `<div class="file"><a href="${esc(a.u)}">${esc(a.n)}</a><span>${arch(a.n) || (a.k ? 'full app' : '')}</span><span>${size(a.s)}</span><span>${(a.c || 0).toLocaleString()} ↓</span>${qrb(a.u, a.n)}</div>`).join('')}</div>`).join('')
     }</section><p class="links">${[['Release page', r.url, 1], ['Source .zip', r.zip], ['Repository', 'https://github.com/' + app.repo, 1]].map(([t, u, x]) => `<span><a href="${esc(u)}"${x ? ' target="_blank" rel="noopener"' : ''}>${t}</a>${qrb(u, t)}</span>`).join('')}</p>`;
     if (sel) scan(of(sel)[0]);
   }
@@ -318,7 +327,7 @@
   function scan(a, jump) {
     const box = $('.scan', page);
     if (!box) return;
-    $('.code', box).innerHTML = (window.QR && window.QR(a.u)) || '<span>Too long for a QR code</span>';
+    $('.code', box).innerHTML = code(a.u) ? code(a.u) + CAP : '<span>Too long for a QR code</span>';
     $('.fname', box).textContent = `${a.n} · ${size(a.s)}`;
     $('input', box).value = a.u;
     if (!a.s) $('.fname', box).textContent = a.n;
@@ -490,12 +499,12 @@
     sync(true);
   }
 
-  function go(d) {
+  function go(d, mouse) {
     const o = S.open, pool = o && !VIS.includes(o) ? APPS : VIS, n = pool.length;
     if (n < 2 || (!o && hero.hidden)) return;
     const to = pool[(Math.max(0, pool.findIndex(a => a.id === (o ? o.id : S.pick))) + d + n) % n];
     S.dir = d;
-    S.foc = document.activeElement?.dataset?.go ? d : 0;
+    S.foc = !mouse && document.activeElement?.dataset?.go ? d : 0;
     if (o) location.replace('#/' + to.id);
     else { S.pick = to.id; feature(); }
   }
@@ -557,8 +566,9 @@
   });
 
   document.addEventListener('click', e => {
-    const g = e.target.closest('[data-go]');
-    if (g) go(+g.dataset.go);
+    const g = e.target.closest('[data-go]'), qp = $('.qp[open]');
+    if (qp && !qp.contains(e.target)) qp.open = false;
+    if (g) go(+g.dataset.go, e.detail > 0);
     else if (e.target.closest('[data-prefs]')) { tokenState(); prefs.showModal(); }
     else if (e.target.closest('[data-close]') || e.target === prefs) prefs.close();
   });
@@ -576,7 +586,8 @@
     if (e.key === '/' && !typing) { e.preventDefault(); q.focus(); }
     else if (/^Arrow(Left|Right)$/.test(e.key) && !typing && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) go(e.key === 'ArrowRight' ? 1 : -1);
     else if (e.key === 'Escape') {
-      if (f === q && q.value) { q.value = S.q = ''; update(); }
+      if ($('.qp[open]')) $('.qp[open]').open = false;
+      else if (f === q && q.value) { q.value = S.q = ''; update(); }
       else if (S.open) location.hash = '#/';
       else f.blur();
     }

@@ -138,9 +138,19 @@ window.QR = (() => {
   return text => {
     const q = make(text);
     if (!q) return '';
+    const n = q.n, eye = (r, c) => (r < 7 && (c < 7 || c >= n - 7)) || (r >= n - 7 && c < 7);
     let d = '';
-    q.m.forEach((row, r) => row.forEach((on, c) => { if (on) d += `M${c} ${r}h1v1h-1z`; }));
-    const s = q.n + 8;
-    return `<svg viewBox="-4 -4 ${s} ${s}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect x="-4" y="-4" width="${s}" height="${s}" fill="#fff"/><path d="${d}" fill="#141214"/></svg>`;
+    q.m.forEach((row, r) => {
+      for (let c = 0; c < n; c++) {
+        if (!row[c] || eye(r, c)) continue;
+        let e = c;
+        while (e + 1 < n && row[e + 1] && !eye(r, e + 1)) e++;
+        d += `M${c} ${r}h${e - c + 1}v1H${c}z`;
+        c = e;
+      }
+    });
+    const eyes = [[0, 0], [n - 7, 0], [0, n - 7]].map(([x, y]) => `<rect x="${x + .5}" y="${y + .5}" width="6" height="6" rx="1.6" fill="none" stroke="#141214"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3" rx=".9" fill="#141214"/>`).join('');
+    const s = n + 4;
+    return `<svg viewBox="-2 -2 ${s} ${s}" role="img" aria-label="QR code"><path d="${d}" fill="#141214" stroke="#141214" stroke-width=".05"/>${eyes}</svg>`;
   };
 })();
