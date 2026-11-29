@@ -1,5 +1,5 @@
-const CACHE = 'shelf-8';
-const SHELL = ['./', 'index.html', 'css/style.css', 'js/apps.js', 'js/icons.js', 'js/qr.js', 'js/main.js', 'favicon.svg', 'manifest.webmanifest', 'images/contact-flow.jpg', 'fonts/geist.woff2', 'fonts/geist-mono.woff2'];
+const CACHE = 'shelf-9';
+const SHELL = ['./', 'index.html', 'css/style.css', 'js/apps.js', 'js/icons.js', 'js/qr.js', 'js/main.js', 'favicon.svg', 'manifest.webmanifest', 'fonts/geist.woff2', 'fonts/geist-mono.woff2'];
 const FAST = /\/(images|fonts)\//;
 
 self.addEventListener('install', e => {

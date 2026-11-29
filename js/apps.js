@@ -32,7 +32,7 @@
         stack: 'Tauri 2 + Rust', engine: 'Native DuckDB'
       },
       'datakid/contact-flow': {
-        hue: 35, icon: 'images/contact-flow.jpg', zoom: 1.25,
+        hue: 35, icon: 'contactflow',
         about: 'Offline contacts: import, dedupe, fuzzy search, backup.',
         more: 'Offline contact management with batch import/export, duplicate detection, multilingual fuzzy search, number tagging and contact backup, built with Flutter and Dart, with Lite and Full editions.',
         stack: 'Flutter + Dart', engine: 'Android APIs'

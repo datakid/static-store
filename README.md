@@ -22,18 +22,18 @@ Static download store for Windows, macOS, Linux and Android apps. Apps, versions
 - `tune.pack` — `windows`, `macos`, `linux` or `android`, for an app whose real download is an archive: every archive in that repo (`.zip`, `.7z`, `.rar`, `.tar.gz`, `.tgz`, `.tar.xz`, `.tar.bz2`, `.tar.zst`, except names containing `source` or `src`) counts as that platform, is offered first on the Get buttons and is marked `full app`; loose installers stay listed below it and zip-only releases are listed too. Set on `datakid/ps-tools-` (`pack: 'windows'`), so future zip releases need no edit  
 - `tune` keys ignore case and punctuation, so `datakid/ps-tools-`, `datakid/ps-tools` and `datakid/PS_Tools` are the same entry  
 **Icons (**`js/icons.js`**)**  
-- Inline SVG redraws of the original artwork on a 64×64 grid, clipped to one shared squircle mask: no image requests, sharp at any size, no black placeholder while loading  
+- Every app icon is inline SVG on a 64×64 grid (the site ships no raster images), clipped to one shared squircle mask: no image requests, sharp at any size, no black placeholder while loading  
 - `tacit` → `nickburser122/tacit`  
 - `polars` → Floe (`datakid/polars-desktop-demo`, also matched as `datakid/floe`)  
 - `duckbars` → `datakid/duckbench-2`  
 - `duckgrid` → `datakid/duckbench-tauri`  
-- `datakid/contact-flow` uses the original artwork file `images/contact-flow.jpg` (image icon, `zoom: 1.25`), not a redraw; it is preloaded in `index.html`, decoded synchronously, kept warm in memory and served cache-first by `sw.js`, so it paints with the inline icons  
+- `contactflow` → `datakid/contact-flow` (the supplied vector artwork, used as is, scaled from its 192 grid)  
 - `pstools` → `datakid/ps-tools-`  
 - Apps without an icon get a monogram on an accent gradient  
 **QR (**`js/qr.js`**)**  
 - Built-in QR encoder (byte mode, ECC level L, versions 1–13), output as SVG with rounded finder eyes, shown on a white card with a caption; no library, no network  
 **Interface**  
-- Floating glass pill top bar, pill controls, release badge and paired dark / light pill actions on the featured panel, Geist and Geist Mono type bundled in `fonts/` (SIL OFL 1.1), light and dark themes  
+- Floating glass pill top bar, pill controls, release badge and paired dark / light pill actions on the featured panel, Geist and Geist Mono type bundled in `fonts/` (SIL OFL 1.1), light and dark themes; display headings set lighter and tighter, a hairline rule leads from the section title to the app count, the shelf plank casts a shadow, icons carry a theme-aware hairline edge and a soft top light  
 - Spring easing on press and hover, pointer-following highlight on app cards, staggered card entrance (replayed on platform filter)  
 - The app icon morphs between its card and the app page (View Transitions); the featured panel's accent hue animates between apps  
 - Version rail stays in view while release details scroll; settings open as a bottom sheet on phones  
@@ -53,7 +53,7 @@ Static download store for Windows, macOS, Linux and Android apps. Apps, versions
 - Sync button: rechecks GitHub now, ignoring the 15 minute cache  
 - Settings: Auto / Light / Dark theme, Match my device, GitHub token  
 - No CDN and no third-party requests: fonts, icons and the QR encoder ship with the site; only `api.github.com` is called  
-- Offline: `sw.js` (cache `shelf-8`) caches the site files (code network-first, `images/` and `fonts/` cache-first with background refresh) and the last GitHub data is kept in `localStorage`  
+- Offline: `sw.js` (cache `shelf-9`) caches the site files (code network-first, `images/` and `fonts/` cache-first with background refresh) and the last GitHub data is kept in `localStorage`  
 **GitHub token**  
 - Optional. Raises the GitHub limit from 60 to 5,000 requests an hour  
 - A fine-grained token with read-only access to public repositories is enough  
