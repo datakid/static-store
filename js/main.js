@@ -9,10 +9,10 @@
   const PACKAGES = {
     windows: ['.exe', '.msi', '.msix', '.msixbundle', '.appx', '.appxbundle'],
     macos: ['.dmg', '.pkg'],
-    linux: ['.appimage', '.deb', '.rpm', '.flatpak', '.snap', '.pkg.tar.zst', '.pkg.tar.xz'],
+    linux: ['.appimage', '.deb', '.rpm', '.flatpak', '.flatpakref', '.snap', '.pkg.tar.zst', '.pkg.tar.xz'],
     android: ['.apk']
   };
-  const ARCHIVES = ['.zip', '.tar.gz', '.tgz', '.tar.xz', '.txz', '.tar.bz2', '.tbz2', '.tar.zst', '.tzst', '.tar', '.tar.lz4', '.tar.bz', '.tbz'];
+  const ARCHIVES = ['.zip', '.7z', '.tar.gz', '.tgz', '.tar.xz', '.txz', '.tar.bz2', '.tbz2', '.tar.zst', '.tzst', '.tar', '.tar.lz4', '.tar.bz', '.tbz'];
   const RANK = [...Object.values(PACKAGES).flat(), ...ARCHIVES];
   const ARROW = { '-1': 'M19 12H5m6-6-6 6 6 6', 1: 'M5 12h14m-6-6 6 6-6 6' };
   const MODES = ['auto', 'light', 'dark'];
@@ -45,7 +45,7 @@
   const SNAP = {};
   try { const [l, t] = JSON.parse(store.get('gh-quota')); if (t > Date.now()) Object.assign(net, { left: l, reset: t, until: l ? 0 : t }); } catch {}
   const rkey = r => `repos/${r}/releases?per_page=100`;
-  const has = r => { try { return !!JSON.parse(store.get('gh:' + rkey(r)) || SNAP[lc('gh:' + rkey(r))] || null)?.d?.length; } catch { return false; } };
+  const has = r => { try { return !!JSON.parse(store.get('gh:' + rkey(r)) || SNAP[lc('gh:' + rkey(r))] || null)?.d?.some(x => x.assets?.length); } catch { return false; } };
   const mq = matchMedia('(prefers-color-scheme:dark)');
   const fmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   const date = d => d ? fmt.format(new Date(d)) : '';
@@ -55,13 +55,13 @@
   };
   const size = b => b > 1048576 ? (b / 1048576).toFixed(b > 104857600 ? 0 : 1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
   const arch = n => /arm64|aarch64/i.test(n) ? 'arm64' : /x86_64|x64|amd64/i.test(n) ? 'x64' : /armeabi|armv7/i.test(n) ? 'arm' : /x86|i686|ia32/i.test(n) ? 'x86' : /universal/i.test(n) ? 'universal' : '';
-  const rank = a => { const i = PACKAGES[a.p].indexOf(ext(a.n)); return i < 0 ? 7 : i; };
+  const rank = a => { const i = PACKAGES[a.p]?.indexOf(ext(a.n)); return i >= 0 ? i : 10; };
   const preference = a => {
     const cpu = arch(a.n);
     const target = ['windows', 'linux'].includes(a.p) ? 'x64' : 'arm64';
     return (a.k ? 100 : 0) + (cpu === 'universal' ? 30 : !cpu ? 25 : cpu === target ? 20 : 0) + (/\bfull\b/i.test(slug(a.n)) ? 3 : 0) - rank(a);
   };
-  const byRank = (x, y) => preference(y) - preference(x) || y.s - x.s || x.n.localeCompare(y.n);
+  const byRank = (x, y) => x.p === 'other' ? x.n.localeCompare(y.n) : preference(y) - preference(x) || y.s - x.s || x.n.localeCompare(y.n);
   const ext = n => RANK.find(x => lc(n).endsWith(x)) || lc(n).match(/\.[a-z0-9]+$/)?.[0] || '';
   const latestOf = app => {
     return app.byPlatform[S.plat || S.host] || app.recommended[0];
@@ -94,7 +94,7 @@
     return s.length > 64 ? s.slice(0, 64).replace(/\s+\S*$/, '') + '…' : s;
   };
 
-  function classify(a, repo, tune) {
+  function classify(a, repo, tune, release) {
     const n = slug(a.n.replace(/appimage/gi, 'appimage').replace(/([a-z])([A-Z])/g, '$1-$2'));
     const plain = slug(a.n);
     a.k = 0;
@@ -103,11 +103,14 @@
     if (/\b(ios|iphone|freebsd|openbsd|netbsd|android-test|deltas|patches|dbg|debuginfo|dbgsym|devel|headers|symbols|syms|sbom|sig|signatures?|locales?|translations?|themes?|fonts?|icons?|images?|screenshots?|data-set|datasets?|models?|bindings|toolchain|runtime|web|wasm|logs?|reports?|fixtures?|templates?|maps?|licenses?|source(code)?|sources|src|symbols?|pdb|debug|dsym|unsigned|uninstall(er)?|update(r)?|delta|patch|checksums?|sha256|sdk|docs?|examples?|samples?|assets?|resources?|plugins?|drivers?|tests?|androidtest|mapping|libraries|deps|dependencies|backup|firmware|cli|libs?|localization|extras?|metadata|configs?|cache|dataset|wallpapers?|manual|documentation|changelog|helper)\b/.test(n)) return 'other';
     if (/\b(androidtest|sourcemaps?|sourcecode|dsym|checksums?|sha\d+|src|nosrc|testdata|debugsymbols)\b/.test(plain)) return 'other';
     if (ARCHIVES.includes(suffix) && /\b(source|sources|src|debug|symbols|checksums?|documentation|sdk)\b/.test(slug(a.label || ''))) return 'other';
-    const markers = `${n} ${plain} ${ARCHIVES.includes(suffix) ? slug(a.label || '') : ''}`;
+    const archive = ARCHIVES.includes(suffix);
+    const label = archive ? slug(a.label || '') : '';
+    if (archive && /\b(benchmarks?|results?|metrics|coverage|profiling|traces?|scores?|corpus|tools-only|portable-data|logs?|test|assets?|resources?|translations?|fixtures?|examples?|samples?|themes?|icons?|fonts?|models?|data|docs?|plugins?|dependencies|patch|delta|libraries|lib|pdb)\b/.test(`${plain} ${label}`)) return 'other';
+    const markers = `${n} ${plain} ${label}`.replace(/\b(linux|win(?:dows)?|macos|darwin)(?=x64|amd64|arm64|aarch64|x86)/g, '$1-');
     const hints = [
       /\b(win(dows)?(32|64|10|11)?|winx64|winarm64|mingw\d*|msvc|exe|msi|msix|appx)\b/.test(markers) && 'windows',
       /\b(mac(-?os(x)?)?|osx|darwin|apple-silicon|dmg)\b/.test(markers) || /\.app\.(zip|tar\.|tgz|tar$)/i.test(a.n) ? 'macos' : null,
-      /\b(linux(32|64|gnu|musl)?|ubuntu\d*|debian\d*|fedora\d*|archlinux|alpine|musl|appimage|rpm|deb|flatpak|opensuse|centos)\b/.test(markers) ? 'linux' : null,
+      /\b(linux(32|64|gnu|musl)?|ubuntu\d*|debian\d*|fedora\d*|archlinux|linuxmint|linuxmint\d+|rhel\d*|alpine|musl|appimage|rpm|deb|flatpak|opensuse|centos)\b/.test(markers) ? 'linux' : null,
       /\b(android|apks?)\b/.test(markers) && 'android'
     ].filter(Boolean);
     if (hints.length > 1) return 'other';
@@ -120,18 +123,25 @@
     const named = [repo.split('/')[1], tune.name].some(s => s && compact(s).length >= 2 && compact(stem).includes(compact(s)));
     if (/\b(data|database|content|media|payload|lib64|static|shared)\b/.test(plain.replace(slug(repo.split('/')[1]), ''))) return 'other';
     const bundle = /\b(app|desktop|portable|installer|setup|binaries|binary|bin|gui|launcher|release|bundle|exe|msi|dmg|apk|deb|rpm|flatpak|appimage)\b/.test(markers);
-    if (!named && !bundle && !(hints.length && arch(stem))) return 'other';
+    const embedded = /\.(appimage|deb|rpm|flatpak|exe|msi|dmg|app|apk)$/i.test(stem);
+    if (!named && !bundle && !embedded && !(hints.length && arch(stem))) return 'other';
     const pack = named && KNOWN.includes(tune.pack) ? tune.pack : null;
-    const target = hints[0] || pack;
+    let target = hints[0] || pack;
+    if (!target && named && release) {
+      const context = slug(`${release.tag} ${release.name || ''}`);
+      const platforms = [ /\b(win(dows)?(32|64)?|winx64)\b/, /\b(macos|osx|darwin)\b/, /\b(linux|appimage|ubuntu|debian|fedora)\b/, /\bandroid\b/ ];
+      const matches = KNOWN.filter((p, i) => platforms[i].test(context));
+      if (matches.length === 1) target = matches[0];
+    }
     if (!target || (target === 'android' && !/\b(apk|apks)\b/.test(markers))) return 'other';
-    if (pack === 'windows' && norm(repo) === 'datakid/ps-tools' && !/^ps[-_. ]?tools(?:[-_. ]+(?:v?\d+|x64|x86|win(?:dows)?|portable|full|release|arm64))*$/i.test(stem)) return 'other';
+    if (!hints.length && pack === 'windows' && norm(repo) === 'datakid/ps-tools' && !/^ps[-_. ]?tools(?:[-_. ]+(?:v?\d+|x64|x86|win(?:dows)?|portable|full|release|arm64))*$/i.test(stem)) return 'other';
     a.k = Number(target === pack);
     return target;
   }
 
   const sniff = () => {
-    const s = `${navigator.userAgentData?.platform || ''} ${navigator.userAgent}`;
-    return /android/i.test(s) ? 'android' : /iphone|ipad|ipod/i.test(s) || (/mac/i.test(s) && navigator.maxTouchPoints > 1) ? null : /mac/i.test(s) ? 'macos' : /win/i.test(s) ? 'windows' : /linux|x11/i.test(s) && !/cros/i.test(s) ? 'linux' : null;
+    const s = `${navigator.userAgentData?.platform || ''} ${navigator.platform || ''} ${navigator.userAgent}`;
+    return /android/i.test(s) ? 'android' : /iphone|ipad|ipod/i.test(s) || (/mac/i.test(s) && navigator.maxTouchPoints > 1) ? null : /mac/i.test(s) ? 'macos' : /\bwin/i.test(s) ? 'windows' : /linux|ubuntu|debian|fedora/i.test(s) && !/cros/i.test(s) ? 'linux' : null;
   };
 
   const best = r => {
@@ -154,7 +164,8 @@
   async function gh(path, slim, o = {}) {
     const key = 'gh:' + path, tk = token();
     let c = null;
-    try { c = JSON.parse(store.get(key) || SNAP[lc(key)] || null); } catch {}
+    try { c = JSON.parse(store.get(key)); } catch {}
+    if (!c?.d?.length && SNAP[lc(key)]) c = JSON.parse(SNAP[lc(key)]);
     const age = c ? Date.now() - c.t : Infinity;
     const keep = () => { if (c) net.t = Math.max(net.t, c.t); return c ? c.d : null; };
     if (o.stale) return keep();
@@ -164,7 +175,7 @@
     if (net.until > Date.now()) { net.fail++; return keep(); }
     if (o.low && net.left - net.out <= (o.force ? 0 : KEEP)) { net.wait++; return keep(); }
     const save = v => { store.set(key, JSON.stringify(v)); net.ok++; net.t = Date.now(); return v.d; };
-    const call = auth => fetch(API + path, { headers: { Accept: 'application/vnd.github+json', ...(c?.e ? { 'If-None-Match': c.e } : {}), ...(auth && tk ? { Authorization: 'Bearer ' + tk } : {}) } });
+    const call = auth => fetch(API + path, { signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(25000) : undefined, headers: { Accept: 'application/vnd.github+json', ...(c?.e ? { 'If-None-Match': c.e } : {}), ...(auth && tk ? { Authorization: 'Bearer ' + tk } : {}) } });
     net.out++;
     try {
       let r = await call(true);
@@ -193,7 +204,7 @@
 
   const slimRepo = r => ({ repo: r.full_name, about: r.description, pushed: r.pushed_at });
   const slimRepos = d => d.filter(r => !r.fork && !r.archived).map(slimRepo);
-  const slimReleases = d => d.map(r => r.draft ? { draft: true } : ({
+  const slimReleases = d => d.map(r => r.draft || !r.assets?.some(a => RANK.includes(ext(a.name))) ? { draft: true } : ({
     tag: r.tag_name, name: r.name, pre: r.prerelease, date: r.published_at || r.created_at,
     body: r.body, url: r.html_url, zip: r.zipball_url,
     assets: r.assets.filter(a => a.state === 'uploaded' && a.size > 0).map(a => ({ n: a.name, label: a.label, s: a.size, c: a.download_count, u: a.browser_download_url }))
@@ -202,7 +213,7 @@
   async function prime() {
     await Promise.all(SEED.map(async repo => {
       const key = 'gh:' + rkey(repo);
-      if (store.get(key)) return;
+      if (has(repo)) return;
       try {
         const r = await fetch(`snap/${repo.replace('/', '__')}.json`);
         if (r.ok) SNAP[lc(key)] = JSON.stringify({ t: SEEDT, d: slimReleases(await r.json()) });
@@ -238,8 +249,7 @@
     }));
     const got = new Set(mine.flat().filter(Boolean).map(r => lc(r.repo)));
     const lists = [...mine, ...await Promise.all(one.map(r => got.has(lc(r)) ? [] : gh('repos/' + r, d => [slimRepo(d)], o)))];
-    const lost = new Set([...own, ...one].filter((n, i) => !lists[i]).map(lc));
-    const spare = SEED.filter(r => lost.has(lc(r)) || lost.has(lc(r.split('/')[0]))).map(repo => ({ repo }));
+    const spare = SEED.filter(r => !got.has(lc(r)) && (o.stale || net.fail || net.wait || mine[own.findIndex(user => lc(user) === lc(r.split('/')[0]))] == null)).map(repo => ({ repo }));
     const seen = new Set((CFG.hide || []).map(lc));
     const all = [...lists.flat(), ...spare].filter(r => r && !seen.has(lc(r.repo)) && seen.add(lc(r.repo)));
     const lead = new Set(all.filter(r => TUNE[norm(r.repo)] || one.some(x => lc(x) === lc(r.repo)) || has(r.repo)).map(r => r.repo));
@@ -263,13 +273,16 @@
     const ids = new Set();
     return data.map(r => {
       const [owner, raw] = r.repo.split('/'), t = TUNE[norm(r.repo)] || {};
+      const tags = new Set();
       const rel = r.rel.filter(x => {
         if (!x.tag || !Date.parse(x.date)) return false;
         x.pre = !!x.pre || /(?:^|[^a-z])(alpha|beta|nightly|preview|canary|dev|snapshot|rc|experimental|test)\d*(?:$|[^a-z])/i.test(`${x.tag} ${x.name || ''}`);
-        for (const a of x.assets) a.p = classify(a, r.repo, t);
+        for (const a of x.assets) a.p = classify(a, r.repo, t, x);
         x.platforms = KNOWN.filter(p => x.assets.some(a => a.p === p));
-        return x.platforms.length > 0;
-      }).sort((a,b) => Date.parse(b.date) - Date.parse(a.date));
+        if (!x.platforms.length || tags.has(x.tag)) return false;
+        tags.add(x.tag);
+        return true;
+      }).sort((a,b) => Date.parse(b.date) - Date.parse(a.date) || b.tag.localeCompare(a.tag, 'en', { numeric: true }));
       const stable = rel.filter(x => !x.pre);
       const recommended = stable.length ? stable : rel;
       if (!recommended.length) return null;
@@ -323,7 +336,7 @@
 
   function cell(app) {
     const r = latestOf(app), a = best(r), b = $('.quick', app.li);
-    $('.ver', app.li).textContent = r.tag;
+    $('.ver', app.li).textContent = `${r.tag}${r.pre ? ' · Pre' : ''}`;
     b.title = a ? a.n : app.name;
     b.href = a ? a.u : '#/' + app.id;
     b.textContent = a && !r.pre ? 'Get' : 'View';
@@ -372,25 +385,63 @@
     detail(app);
   }
 
+  function matchesVersion(r) {
+    return (S.chan === 'all' || (S.chan === 'pre') === r.pre) && lc(`${r.tag} ${r.name || ''} ${r.platforms.join(' ')}`).includes(lc(S.vq.trim()));
+  }
+
+  function choose(app, r, push) {
+    if (!r) return;
+    const url = `#/${app.id}/${encodeURIComponent(r.tag)}`;
+    if (location.hash !== url) history[push ? 'pushState' : 'replaceState'](null, '', url);
+    S.tag = r.tag;
+    S.qp = null;
+    for (const b of page.querySelectorAll('[data-tag]')) b.setAttribute('aria-current', b.dataset.tag === r.tag);
+    detail(app);
+    const box = $('.rel', page);
+    if (push && (box.getBoundingClientRect().top < 65 || box.getBoundingClientRect().top > innerHeight - 150)) box.scrollIntoView({ block: 'start' });
+  }
+
+  function filterVersions(app) {
+    rail(app);
+    const results = app.rel.filter(matchesVersion);
+    if (!results.length) {
+      $('.rel', page).innerHTML = '<p role="status">No versions match these filters.</p>';
+      return;
+    }
+    if (!results.some(x => x.tag === S.tag)) {
+      choose(app, results.find(x => x.platforms.includes(S.plat || S.host)) || results[0], false);
+      rail(app);
+    } else if (!$('.rel header', page)) detail(app);
+  }
+
   function rail(app) {
     const ol = $('.vers', page);
     if (!ol) return;
-    const f = lc(S.vq.trim()), latest = latestOf(app);
-    ol.innerHTML = app.rel
-      .filter(r => (S.chan === 'all' || (S.chan === 'pre') === r.pre) && (!f || lc(`${r.tag} ${r.name || ''}`).includes(f)))
+    const latest = latestOf(app);
+    ol.innerHTML = app.rel.filter(matchesVersion)
       .map(r => `<li><button data-tag="${esc(r.tag)}" aria-current="${r.tag === S.tag}"><span>${esc(r.tag)}</span><em>${r.pre ? 'Pre' : r === latest ? 'Latest' : ''}</em><time>${date(r.date)} · ${r.platforms.map(p => PLAT[p]).join(' / ')}</time></button></li>`)
       .join('') || '<li class="state">No versions</li>';
+    const active = $('[aria-current=true]', ol);
+    if (active) ol.scrollTop += active.getBoundingClientRect().top - ol.getBoundingClientRect().top - (ol.clientHeight - active.offsetHeight) / 2;
   }
 
   function detail(app) {
     const box = $('.rel', page);
     if (!box) return;
-    const r = app.rel.find(x => x.tag === S.tag) || latestOf(app), main = best(r);
-    const of = p => r.assets.filter(a => a.p === p).sort(byRank);
+    const r = app.rel.find(x => x.tag === S.tag);
+    if (!r) {
+      box.innerHTML = `<h2>Version unavailable</h2><p>${esc(S.tag)} is not in the current catalog.</p><a class="btn" href="#/${app.id}">View recommended version</a>`;
+      return;
+    }
+    document.title = `${app.name} ${r.tag} · ${CFG.name}`;
+    const main = best(r), wanted = S.plat || S.host;
+    const warning = wanted && !main ? `<p role="status">No ${PLAT[wanted]} build for this version.${app.byPlatform[wanted] ? ` <a class="link" href="#/${app.id}/${encodeURIComponent(app.byPlatform[wanted].tag)}">View ${esc(app.byPlatform[wanted].tag)} for ${PLAT[wanted]}</a>` : ''}</p>` : '';
+    const groups = new Map([...KNOWN, 'other'].map(p => [p, r.assets.filter(a => a.p === p).sort(byRank)]));
+    const of = p => groups.get(p) || [];
     const kinds = [...new Set([S.plat, S.host, ...KNOWN])].filter(p => of(p).length);
     const sel = kinds.includes(S.qp) ? S.qp : main?.p || kinds[0];
-    box.innerHTML = `<header><h2>${esc(r.tag)}</h2><p>${date(r.date)} · ${r.pre ? 'Pre-release' : 'Stable'}${r.name && r.name !== r.tag ? ' · ' + esc(r.name) : ''}</p></header><div class="dls">${
-      kinds.map(p => { const a = of(p)[0]; return `<a class="dl${a === main ? ' on' : ''}" href="${esc(a.u)}">${glyph(p)}<span><b>${PLAT[p]}</b><small>${[ext(a.n), a.k && 'full app', arch(a.n), size(a.s)].filter(Boolean).join(' · ')}</small></span></a>`; }).join('')}</div>${
+    box.innerHTML = `<header><h2>${esc(r.tag)}</h2><p>${date(r.date)} · ${r.pre ? 'Pre-release' : 'Stable'}${r.name && r.name !== r.tag ? ' · ' + esc(r.name) : ''}</p></header>${warning}<div class="dls">${
+      kinds.flatMap(p => of(p).map(a => `<a class="dl${a === main ? ' on' : ''}" href="${esc(a.u)}" title="${esc(a.n)}">${glyph(p)}<span><b>${PLAT[p]}</b><small>${[ext(a.n), a.k && 'full app', arch(a.n), size(a.s)].filter(Boolean).join(' · ')}</small>${of(p).length > 1 ? `<small class="variant">${esc(a.n)}</small>` : ''}</span></a>`)).join('')}</div>${
       sel ? `<section class="scan"><button class="code" aria-label="Enlarge QR code" aria-haspopup="dialog"></button><div class="scan-body"><h3 class="label">Scan or copy</h3>${kinds.length > 1 ? `<div class="chips">${kinds.map(p => `<button data-qp="${p}" aria-pressed="${p === sel}">${glyph(p)}${PLAT[p]}</button>`).join('')}</div>` : ''}<p class="fname"></p><div class="copy"><input readonly aria-label="Download link"><button class="btn" data-copy>${COPY}<span>Copy</span></button></div></div></section>` : ''}${
       r.body ? `<section class="notes"><h3 class="label">What’s new</h3>${md(r.body)}</section>` : ''}<section class="files"><h3 class="label">All files</h3>${
       [...kinds, 'other'].filter(p => of(p).length).map(p => `<div class="group"><h4>${PLAT[p]}</h4>${of(p).map(a =>
@@ -471,10 +522,12 @@
       if (hits?.length || links.firstChild) links.innerHTML = (hits || []).map(r => `<a href="#/${app.id}/${encodeURIComponent(r.tag)}">${esc(r.tag)}</a>`).join('');
     });
     VIS = APPS.filter(a => !a.li.hidden).sort((a,b) => Date.parse(latestOf(b).date) - Date.parse(latestOf(a).date));
+    VIS.forEach((app, i) => { app.li.style.order = i; });
+    $('.bar h2').textContent = S.plat ? `${PLAT[S.plat]} apps` : 'All apps';
     hero.hidden = !lead || !VIS.length;
     feature();
     $('#count').textContent = !APPS.length ? '' : n === APPS.length ? (n === 1 ? '1 app' : `${n} apps`) : `${n} of ${APPS.length}`;
-    empty.innerHTML = APPS.length ? 'Nothing matches.'
+    empty.innerHTML = APPS.length ? S.plat && !S.q.trim() ? `No ${PLAT[S.plat]} builds found. <button class="btn" data-all>Show all apps</button>` : 'Nothing matches.'
       : lim ? `GitHub’s hourly limit is used up until ${stamp(net.until)}.${token() ? '' : '<button class="btn" data-prefs>Add a token</button>'}`
       : net.ok ? 'No Windows, macOS, Linux or Android releases yet.' : 'GitHub is out of reach.';
     empty.hidden = n > 0 || !S.ready;
@@ -484,11 +537,19 @@
     const parts = location.hash.replace(/^#\/?/, '').split('/');
     let tag = null;
     try { tag = decodeURIComponent(parts.slice(1).join('/')) || null; } catch {}
-    const app = (parts[0] && (APPS.find(a => a.id === parts[0]) || APPS.find(a => a.id.startsWith(parts[0])))) || null;
+    const app = (parts[0] && APPS.find(a => a.id === parts[0])) || null;
     const changed = app !== S.open;
     if (changed && !again) { S.chan = 'all'; S.vq = ''; S.qp = null; }
     S.open = app;
-    S.tag = app ? (app.rel.some(r => r.tag === tag) ? tag : latestOf(app).tag) : null;
+    const selected = app && (tag ? app.rel.find(r => r.tag === tag) : latestOf(app));
+    if (S.tag !== selected?.tag) S.qp = null;
+    S.tag = app ? tag || selected.tag : null;
+    if (selected && !matchesVersion(selected)) {
+      S.chan = 'all'; S.vq = '';
+      const input = $('.vq', page);
+      if (input) input.value = '';
+      for (const b of page.querySelectorAll('[data-c]')) b.setAttribute('aria-pressed', b.dataset.c === 'all');
+    }
     home.hidden = !!app;
     page.hidden = !app;
     document.title = app ? `${app.name} · ${CFG.name}` : CFG.name;
@@ -510,7 +571,7 @@
     });
     list.replaceChildren(cards);
     const chips = KNOWN.map(p => [p, APPS.filter(a => a.platforms.includes(p)).length]).filter(([, n]) => n);
-    if (!chips.some(([p]) => p === S.plat)) S.plat = null;
+    if (S.plat && !chips.some(([p]) => p === S.plat)) chips.push([S.plat, 0]);
     $('#plats').innerHTML = chips.length ? `<button data-p="" aria-pressed="${!S.plat}">All</button>` + chips.map(([p, n]) => `<button data-p="${p}" aria-pressed="${S.plat === p}">${glyph(p)}${PLAT[p]}<sup>${n}</sup></button>`).join('') : '';
     S.open = null;
     update();
@@ -541,10 +602,15 @@
     root.classList.add('busy');
     syncBtn.disabled = true;
     Object.assign(net, { ok: 0, fail: 0, wait: 0, left: net.reset > Date.now() ? net.left : Infinity, cap: 0, bad: false });
-    const now = await collect({ force });
-    S.ready = true;
-    if (now.length || !APPS.length || (!net.fail && !net.wait)) draw(now, APPS.length > 0);
-    S.busy = false;
+    try {
+      const now = await collect({ force });
+      if (now.length || !APPS.length || (!net.fail && !net.wait)) draw(now, APPS.length > 0);
+    } catch {
+      net.fail++;
+    } finally {
+      S.ready = true;
+      S.busy = false;
+    }
     root.classList.remove('busy');
     syncBtn.disabled = false;
     $('main').removeAttribute('aria-busy');
@@ -564,14 +630,14 @@
 
   function detect(on) {
     S.host = on ? sniff() : null;
+    S.plat = S.host;
+    S.pick = S.qp = null;
     det.setAttribute('aria-pressed', on);
     $('#sense').textContent = on
       ? `${S.host ? PLAT[S.host] : 'Not a Windows, macOS, Linux or Android device'} · stays on this device`
-      : 'Reads your browser’s platform to put matching files first. Stays on this device.';
+      : 'Filters apps for your browser’s platform. Choose All to see every app. Stays on this device.';
     store.set('detect', on ? '1' : '0');
-    APPS.forEach(cell);
-    feature();
-    if (S.open) route(true);
+    if (APPS.length) render(true);
   }
 
   function tokenState(msg) {
@@ -622,6 +688,7 @@
 
   });
 
+  empty.addEventListener('click', e => { if (e.target.closest('[data-all]')) $('#plats button[data-p=""]')?.click(); });
   home.addEventListener('click', () => { S.y = scrollY; });
 
 
@@ -638,21 +705,18 @@
       const r = app.rel.find(x => x.tag === S.tag) || latestOf(app);
       scan(r.assets.filter(a => a.p === S.qp).sort(byRank)[0]);
     } else if (v) {
-      S.tag = v.dataset.tag;
-      history.replaceState(null, '', `#/${app.id}/${encodeURIComponent(S.tag)}`);
-      for (const b of page.querySelectorAll('[data-tag]')) b.setAttribute('aria-current', b === v);
-      detail(app);
+      choose(app, app.rel.find(r => r.tag === v.dataset.tag), true);
     } else if (c) {
       S.chan = c.dataset.c;
       for (const b of c.parentNode.children) b.setAttribute('aria-pressed', b === c);
-      rail(app);
+      filterVersions(app);
     }
   });
 
   page.addEventListener('focusin', e => { if (e.target.matches('.scan input')) e.target.select(); });
 
   page.addEventListener('input', e => {
-    if (e.target.matches('.vq') && S.open) { S.vq = e.target.value; rail(S.open); }
+    if (e.target.matches('.vq') && S.open) { S.vq = e.target.value; filterVersions(S.open); }
   });
 
   $('#clear').onclick = e => { e.preventDefault(); q.value = ''; q.dispatchEvent(new Event('input')); q.focus(); };
@@ -705,7 +769,7 @@
 
   addEventListener('hashchange', () => {
     const id = location.hash.replace(/^#\/?/, '').split('/')[0];
-    const to = (id && (APPS.find(a => a.id === id) || APPS.find(a => a.id.startsWith(id)))) || S.open;
+    const to = (id && APPS.find(a => a.id === id)) || S.open;
     for (const a of APPS) $('.ico', a.li).style.viewTransitionName = a === to ? 'ico' : '';
     if (document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches) document.startViewTransition(() => route());
     else route();

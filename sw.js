@@ -1,4 +1,4 @@
-const CACHE = 'shelf-11';
+const CACHE = 'shelf-12';
 const SHELL = ['./', 'index.html', 'css/style.css', 'js/apps.js', 'js/icons.js', 'js/qr.js', 'js/main.js', 'favicon.svg', 'images/glass.svg', 'manifest.webmanifest', 'fonts/geist.woff2', 'fonts/geist-mono.woff2'];
 const FAST = /\/(images|fonts)\//;
 

@@ -157,7 +157,13 @@ sup{font:500 .625rem/1 var(--mono);opacity:.6;vertical-align:baseline}
 .name{font:600 1.2rem/1.2 var(--sans);letter-spacing:-.03em;overflow-wrap:anywhere}
 .brief{text-wrap:pretty;min-height:2.6rem;font-size:.875rem;line-height:1.3rem;color:var(--dim);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .foot{display:flex;align-items:center;gap:.7rem;margin-top:auto;padding-top:.95rem;border-top:1px solid var(--line)}
-.ver{min-width:0;font:500 .7188rem/1.2 var(--mono);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ver{min-width:0;font:500 .7188rem/1.35 var(--mono);color:var(--dim);overflow-wrap:anywhere}
+.rel{min-width:0;scroll-margin-top:5.25rem}
+.rel h2,.rel header p,.acts a{overflow-wrap:anywhere}
+.rel>[role=status]{padding:.8rem 1rem;border-radius:var(--r);background:var(--tint);line-height:1.6}
+.rel>[role=status] a{text-decoration:underline}
+.rail{min-width:0}
+.vers{grid-template-columns:minmax(0,1fr)}
 .quick{position:relative;z-index:1;margin-left:auto;display:inline-flex;align-items:center;height:2rem;padding:0 1.1rem;border-radius:var(--pill);background:var(--wash);color:var(--pen);font-size:.8125rem;font-weight:620;letter-spacing:.01em;box-shadow:inset 0 0 0 1px color-mix(in oklch,var(--pen) 12%,transparent);transition:background-color .3s,color .3s,scale .5s var(--spring)}
 .quick:hover{background:var(--pen);color:var(--bg)}
 .hits{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:.35rem}
