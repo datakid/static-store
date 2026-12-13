@@ -669,6 +669,7 @@
       if (input) input.value = '';
       for (const b of page.querySelectorAll('[data-c]')) b.setAttribute('aria-pressed', b.dataset.c === 'all');
     }
+    if ('scrollRestoration' in history) history.scrollRestoration = app ? 'auto' : 'manual';
     home.hidden = !!app;
     page.hidden = !app;
     document.title = app ? `${app.name} · ${CFG.name}` : CFG.name;
@@ -817,7 +818,12 @@
   });
 
   empty.addEventListener('click', e => { if (e.target.closest('[data-all]')) $('#plats button[data-p=""]')?.click(); });
-  home.addEventListener('click', () => { S.y = scrollY; });
+  let fromHero = false;
+  home.addEventListener('click', e => {
+    if (!e.target.closest('a[href^="#/"]') || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    S.y = scrollY;
+    fromHero = hero.contains(e.target);
+  });
 
 
 
@@ -904,8 +910,52 @@
     }
   });
 
+  let flight;
+  const reduced = matchMedia('(prefers-reduced-motion:reduce)');
+
+  function shelfIcon(app) {
+    const card = $('.ico', app.li);
+    const stand = [...hero.querySelectorAll('.shelf a')].find(a => a.hash === `#/${app.id}`)?.querySelector('.ico');
+    const choices = fromHero ? [stand, card] : [card, stand];
+    return choices.find(icon => {
+      const box = icon?.getBoundingClientRect();
+      return box?.width && box.bottom > 0 && box.top < innerHeight;
+    });
+  }
+
   addEventListener('hashchange', () => {
-    route();
+    flight?.skipTransition();
+    const id = location.hash.replace(/^#\/?/, '').split('/')[0];
+    const next = APPS.find(a => a.id === id);
+    const app = next || S.open;
+    if (!app || !!next === !!S.open || reduced.matches) return route();
+    const entering = !!next;
+    if (!document.startViewTransition) {
+      route();
+      if (!entering) home.animate?.([{opacity:0, transform:'translateY(6px)'},{opacity:1, transform:'none'}], {duration:320, easing:'cubic-bezier(.22,1,.36,1)'});
+      return;
+    }
+    let icon = entering && shelfIcon(app);
+    const mark = () => { if (icon) icon.style.viewTransitionName = 'ico'; };
+    mark();
+    const hash = location.hash;
+    const transition = flight = document.startViewTransition(() => {
+      if (hash !== location.hash) return;
+      route();
+      const destination = entering ? $('.phead', page) : home;
+      for (const motion of destination?.getAnimations({subtree:!entering}) || []) {
+        if (['pop','rise','glide'].includes(motion.animationName)) motion.finish();
+      }
+      if (!entering) {
+        icon = shelfIcon(app);
+        mark();
+      }
+    });
+    transition.ready.catch(() => {});
+    transition.finished.finally(() => {
+      if (icon) icon.style.viewTransitionName = '';
+      if (flight === transition) flight = null;
+    });
   });
 
   async function boot() {

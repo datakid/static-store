@@ -50,7 +50,8 @@ h1,h2,h3,h4,p{margin:0}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--pen);outline-offset:3px}
 ::selection{background:var(--pen);color:var(--bg)}
-::view-transition-group(*){animation-duration:.5s;animation-timing-function:var(--ease)}
+::view-transition-group(ico){animation-duration:.5s;animation-timing-function:cubic-bezier(.2,.82,.23,1);z-index:1}
+::view-transition-old(ico),::view-transition-new(ico){height:100%;animation-duration:.38s;animation-timing-function:ease-in-out}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.32s;animation-timing-function:var(--ease)}
 
 .label,.group h4,footer,kbd{font:500 .6875rem/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}

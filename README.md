@@ -1,6 +1,6 @@
 # Shelf
 
-Static download store imported from https://github.com/datakid/static-store (1259da4b (upstream snapshot)). No build process. Serve `index.html` over HTTP(S); use `#/` for the store, `#/<repo-slug>` for an app and `#/<repo-slug>/<encoded-tag>` for a version. No deployment URL configured here.
+Static download store imported from https://github.com/datakid/static-store (334f4a1, upstream snapshot). No build process. Serve `index.html` over HTTP(S); use `#/` for the store, `#/<repo-slug>` for an app and `#/<repo-slug>/<encoded-tag>` for a version. No deployment URL configured here.
 
 ## Catalog
 
@@ -16,11 +16,13 @@ Manual regression checks: use Linux matching and open `#/floe/v1.1.0-alpha.12` f
 
 ## Interface
 
+The shared icon transition from 438d494 now follows the originating card or featured shelf icon. Same-app version changes bypass the flight. Reduced motion skips it; browsers without View Transitions use a subtle return fade. Desktop Chromium checks covered all six bundled cards, browser Back, scroll restoration and the featured icon using bundled data. Physical device checks remain outstanding.
+
 Glass shelf, compact icon-led cards, reserved loading space, keyed updates for cards, versions and detail panels, cached QR generation, local Geist fonts, light/dark preferences, floating toolbar, search (`/`), platform filters, swipe and arrow navigation, version rail and reduced motion support. `js/icons.js` provides inline SVG icons; unknown apps use SVG monograms. Original JPEGs are retained as unused source assets. `js/qr.js` encodes links locally as SVG. Open the featured QR or enlarge the version page QR to scan or copy. File-level QR buttons update the scan panel.
 
 ## Storage and limits
 
-GitHub REST responses are cached in localStorage under `gh:<path>` with ETag revalidation and a 15-minute TTL. Empty repos may be skipped for a day. `gh-quota` tracks rate limits. Known apps take priority over discovery, with unchecked repositories first within priority tiers. Automatic scans reserve 15 requests for higher priority work. Manual sync can use that reserve and rechecks empty repositories. Scans are bounded at ten pages of 100 per owner and per release list, subject to quota. `theme` and `detect` hold preferences. The optional read-only GitHub token is stored unencrypted as `gh-token` in the browser and sent to api.github.com. Remove it in settings on shared devices. `sw.js` caches the shell and bundled snapshots under `shelf-13`. Release cache schema 2 uses the same storage keys. Older entries are reconciled with the bundled tags before revalidation. Partial scans keep previously displayed repos missing from the scan.
+GitHub REST responses are cached in localStorage under `gh:<path>` with ETag revalidation and a 15-minute TTL. Empty repos may be skipped for a day. `gh-quota` tracks rate limits. Known apps take priority over discovery, with unchecked repositories first within priority tiers. Automatic scans reserve 15 requests for higher priority work. Manual sync can use that reserve and rechecks empty repositories. Scans are bounded at ten pages of 100 per owner and per release list, subject to quota. `theme` and `detect` hold preferences. The optional read-only GitHub token is stored unencrypted as `gh-token` in the browser and sent to api.github.com. Remove it in settings on shared devices. `sw.js` caches the shell and bundled snapshots under `shelf-14`. Release cache schema 2 uses the same storage keys. Older entries are reconciled with the bundled tags before revalidation. Partial scans keep previously displayed repos missing from the scan.
 
 Bundled `snap/<owner>__<repo>.json` files provide initial data. Refresh from `https://api.github.com/repos/<owner>/<repo>/releases?per_page=100` and update `seeded` in `js/apps.js`.
 
