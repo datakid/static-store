@@ -5,7 +5,7 @@
     more: 'Local-first data preparation and transformation for CSV, Excel, JSON, Parquet and Arrow files, with filtering, joins, profiling and export, built with Tauri 2, Rust and JavaScript, with an optional native Rust/Polars processing engine.',
     stack: 'Tauri 2 + Rust + JS', engine: 'JS / Polars'
   };
-  window.STORE = {
+  self.STORE = {
     name: 'Shelf',
     owners: ['datakid', 'nickburser122'],
     makers: [
@@ -15,7 +15,7 @@
     repos: ['nickburser122/tacit'],
     hide: ['datakid/static-store'],
     seed: ['datakid/floe', 'datakid/duckbench-2', 'datakid/duckbench-tauri', 'datakid/contact-flow', 'datakid/ps-tools-', 'nickburser122/tacit'],
-    seeded: '2026-11-29',
+    seeded: '2026-12-04',
     tune: {
       'datakid/floe': floe,
       'datakid/polars-desktop-demo': floe,

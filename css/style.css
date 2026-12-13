@@ -493,6 +493,22 @@ dialog[open]::backdrop{background:oklch(15% .02 285/.4);backdrop-filter:blur(10p
 @media(max-width:31rem){#plats sup{display:none}#plats button{font-size:.725rem;padding:0 .23rem}#plats .g{width:.8rem;height:.8rem}}
 @media(max-width:24.5rem){#plats .g{display:none}.hero .step>.label{max-width:7rem}.hero .nav .label{min-width:2.5rem}}
 @media(max-width:22rem){.foot{gap:.4rem}.quick{padding-inline:.7rem}.tech{padding-right:0}.bar{gap:.65rem}#plats button{font-size:.66rem}}
+html{scrollbar-gutter:stable}
+.rail{grid-template-columns:minmax(0,1fr)}
+.version-picker{display:none;width:100%;min-width:0;background:var(--card);color:var(--ink);border:1px solid var(--edge);border-radius:1rem;padding:.75rem;font:500 .88rem var(--sans)}
+.vers{min-height:3.5rem;overscroll-behavior:contain;scrollbar-gutter:stable}
+.vers button{min-height:3.5rem}
+.vers span{font-size:.82rem}
+.vers time{line-height:1.45}
+.foot .plats [data-active]{color:var(--pen)}
+.foot .plats b{font-size:.72rem;font-weight:570}
+.hero[style]>*:not(.step),.phead,.phead h1+p,.phead .meta,.phead .spec,.phead .src,.split,.shelf a,.rel>*{animation:none!important}
+@media(max-width:46rem){
+  .version-picker{display:block;order:3}
+  .vers{display:none}
+  .rel{scroll-margin-top:8rem}
+  #plats{overflow-x:auto}
+}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
