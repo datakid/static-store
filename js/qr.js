@@ -145,12 +145,12 @@ window.QR = (() => {
         if (!row[c] || eye(r, c)) continue;
         let e = c;
         while (e + 1 < n && row[e + 1] && !eye(r, e + 1)) e++;
-        d += `M${c} ${r}h${e - c + 1}v1H${c}z`;
+        d += `M${c + .25} ${r + .25}H${e + .75}v.5H${c + .25}z`;
         c = e;
       }
     });
-    const eyes = [[0, 0], [n - 7, 0], [0, n - 7]].map(([x, y]) => `<rect x="${x + .5}" y="${y + .5}" width="6" height="6" rx="1.6" fill="none" stroke="#141214"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3" rx=".9" fill="#141214"/>`).join('');
-    const s = n + 4;
-    return `<svg viewBox="-2 -2 ${s} ${s}" role="img" aria-label="QR code"><path d="${d}" fill="#141214" stroke="#141214" stroke-width=".05"/>${eyes}</svg>`;
+    const eyes = [[0, 0], [n - 7, 0], [0, n - 7]].map(([x, y]) => `<rect x="${x + .5}" y="${y + .5}" width="6" height="6" rx="1.6" fill="none" stroke="#141214"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3" rx=".95" fill="#16564c"/>`).join('');
+    const s = n + 8;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 ${s} ${s}" role="img" aria-label="QR code"><rect x="-4" y="-4" width="${s}" height="${s}" fill="white"/><path d="${d}" fill="#171824" stroke="#171824" stroke-linejoin="round" stroke-width=".51"/>${eyes}</svg>`;
   };
 })();

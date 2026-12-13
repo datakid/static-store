@@ -1,5 +1,5 @@
-const CACHE = 'shelf-9';
-const SHELL = ['./', 'index.html', 'css/style.css', 'js/apps.js', 'js/icons.js', 'js/qr.js', 'js/main.js', 'favicon.svg', 'manifest.webmanifest', 'fonts/geist.woff2', 'fonts/geist-mono.woff2'];
+const CACHE = 'shelf-11';
+const SHELL = ['./', 'index.html', 'css/style.css', 'js/apps.js', 'js/icons.js', 'js/qr.js', 'js/main.js', 'favicon.svg', 'images/glass.svg', 'manifest.webmanifest', 'fonts/geist.woff2', 'fonts/geist-mono.woff2'];
 const FAST = /\/(images|fonts)\//;
 
 self.addEventListener('install', e => {
@@ -7,7 +7,7 @@ self.addEventListener('install', e => {
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('shelf-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', e => {
@@ -17,6 +17,6 @@ self.addEventListener('fetch', e => {
     const hit = FAST.test(url.pathname) && await c.match(req, { ignoreSearch: true });
     const net = fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; });
     if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
-    return net.catch(() => c.match(req, { ignoreSearch: true }).then(old => old || c.match('index.html')));
+    return net.catch(() => c.match(req, { ignoreSearch: true }).then(old => old || (req.mode === 'navigate' ? c.match('index.html') : Response.error())));
   }));
 });

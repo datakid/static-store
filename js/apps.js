@@ -38,7 +38,7 @@
         stack: 'Flutter + Dart', engine: 'Android APIs'
       },
       'nickburser122/tacit': {
-        hue: 85, icon: 'tacit',
+        hue: 166, icon: 'tacit',
         about: 'Offline keyboard launcher with fuzzy search and snippets.',
         more: 'Offline, keyboard-driven Android launcher with fuzzy app search, contact and system-settings lookup, file search, clipboard history, snippets and quick actions, built natively with Kotlin and Android platform APIs.',
         stack: 'Kotlin + Android SDK', engine: 'Android APIs'
